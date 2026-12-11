@@ -6,7 +6,7 @@ import ssd1306
 from umqtt.simple import MQTTClient
 
 
-PREFIX = "team_name/patientmon/"          
+PREFIX = "smarthospital/patientmon"          
 BROKER = "broker.hivemq.com"
 TOPIC_CMD = PREFIX + "station/cmd"       
 TOPIC_STATUS = PREFIX + "nodeC/status"    
