@@ -25,3 +25,5 @@ patient-monitor-iot/
 │   └── main.py
 └── nodeC/
     └── main.py
+
+`Node A` for Bed 1 and Bed 2 public link Wokwi : https://wokwi.com/projects/483127798294717441
