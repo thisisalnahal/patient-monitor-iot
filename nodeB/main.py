@@ -15,7 +15,7 @@ MQTT_BROKER = "broker.hivemq.com"
 MQTT_PORT = 1883
 CLIENT_ID = "esp32-nodeB-bed3-demo"
 
-TOPIC_PREFIX = "team_name/patientmon/"
+TOPIC_PREFIX = "smarthospital/patientmon"
 TOPIC_VITALS = TOPIC_PREFIX + "bed/3/vitals"
 TOPIC_CALL = TOPIC_PREFIX + "bed/3/call"
 TOPIC_STATUS = TOPIC_PREFIX + "nodeB/status"
