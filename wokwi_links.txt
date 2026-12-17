@@ -1,0 +1,9 @@
+CS412 IoT project - Smart Patient Monitor
+Topic prefix: smarthospital/patientmon
+
+Gateway : https://wokwi.com/projects/483613331085767681
+Node A  : https://wokwi.com/projects/483609270796675073
+Node B  : https://wokwi.com/projects/483609356409763841
+Node C  : https://wokwi.com/projects/483608847805280257
+
+Browser client: HiveMQ Web Client, broker.hivemq.com, subscribe to  smarthospital/patientmon/#

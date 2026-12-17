@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "author": "Node A - Beds 1 and 2",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-esp32-devkit-v1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot1",
+      "top": -120,
+      "left": -230,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot2",
+      "top": 40,
+      "left": -230,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": -150,
+      "left": 200,
+      "attrs": {
+        "temperature": "36.8"
+      }
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht2",
+      "top": 10,
+      "left": 200,
+      "attrs": {
+        "temperature": "36.8"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": 200,
+      "left": -120,
+      "attrs": {
+        "label": "Call Bed 1"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn2",
+      "top": 200,
+      "left": 40,
+      "attrs": {
+        "label": "Call Bed 2"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "pot1:SIG",
+      "esp:D34",
+      "green",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot1:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot1:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot2:SIG",
+      "esp:D35",
+      "green",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot2:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot2:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "dht1:SDA",
+      "esp:D5",
+      "blue",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "dht1:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "dht1:GND",
+      "esp:GND.2",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "dht2:SDA",
+      "esp:D4",
+      "blue",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "dht2:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "dht2:GND",
+      "esp:GND.2",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "btn1:1.l",
+      "esp:D12",
+      "yellow",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "btn1:2.l",
+      "esp:GND.1",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "btn2:1.l",
+      "esp:D13",
+      "yellow",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "btn2:2.l",
+      "esp:GND.1",
+      "black",
+      [
+        "v0"
+      ]
+    ]
+  ],
+  "dependencies": {}
+}

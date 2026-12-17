@@ -1,102 +1,97 @@
+# commands.py - validates the commands that come from the browser MQTT client.
+#
+# Topics:   <prefix>/cmd/limits   {"token":"..","param":"HR_MAX","value":110}
+#           <prefix>/cmd/ack      {"token":"..","bed":2,"mute":true}
+#           <prefix>/cmd/reset    {"token":".."}
+#
+# handle_command() NEVER changes anything itself. It returns
+#     (result, action)
+# result -> sent back on <prefix>/cmd/result  (accepted / rejected + reason)
+# action -> what the Gateway must apply (or None when rejected)
+#
+# Security measures (course requirement): secret token, whitelist of command
+# names, type + range check on every value, size limit (done in mqtt_layer).
 
 import json
 
-TOKEN = "change_me_123"     
+ALLOWED_COMMANDS = ("limits", "ack", "reset")
 
-limits = {"HR_HIGH": 100, "TEMP_HIGH": 37.5}
-
-muted_beds = []
-
-ALLOWED_COMMANDS = ["limits", "ack"]
-
+# parameter -> (lowest allowed value, highest allowed value)
 ALLOWED_LIMITS = {
-    "HR_HIGH": (80, 160),
-    "TEMP_HIGH": (37.0, 40.0),
+    "HR_MIN": (40, 90),
+    "HR_MAX": (80, 160),
+    "HR_CRIT_LOW": (30, 70),
+    "HR_CRIT_HIGH": (100, 200),
+    "TEMP_MIN": (34.0, 37.0),
+    "TEMP_MAX": (36.5, 40.0),
+    "TEMP_CRIT_LOW": (30.0, 36.0),
+    "TEMP_CRIT_HIGH": (37.5, 45.0),
 }
 
 
-def accept(command, reason):
-    return {"command": command, "result": "accepted", "reason": reason}
+def _result(command, ok, reason):
+    return {"command": command, "result": "accepted" if ok else "rejected", "reason": reason}
 
 
 def reject(command, reason):
-    return {"command": command, "result": "rejected", "reason": reason}
+    return _result(command, False, reason)
 
 
-def handle_limits(data):
-    param = data.get("param")       
-    value = data.get("value")        
+def _is_number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v   # v == v -> not NaN
 
+
+def _limits_consistent(lim):
+    """Low limits must stay below high limits, critical outside warning."""
+    return (lim["HR_CRIT_LOW"] < lim["HR_MIN"] < lim["HR_MAX"] < lim["HR_CRIT_HIGH"]
+            and lim["TEMP_CRIT_LOW"] < lim["TEMP_MIN"] < lim["TEMP_MAX"] < lim["TEMP_CRIT_HIGH"])
+
+
+def _do_limits(data, limits):
+    param = data.get("param")
+    value = data.get("value")
     if param not in ALLOWED_LIMITS:
-        return reject("limits", "param not allowed")
-
-    if not isinstance(value, (int, float)):
-        return reject("limits", "value must be a number")
-
+        return _result("limits", False, "param not allowed"), None
+    if not _is_number(value):
+        return _result("limits", False, "value must be a number"), None
     low, high = ALLOWED_LIMITS[param]
     if value < low or value > high:
-        return reject("limits", "value out of range (" + str(low) + " to " + str(high) + ")")
+        return _result("limits", False, "value out of range (%s to %s)" % (low, high)), None
+    trial = dict(limits)
+    trial[param] = value
+    if not _limits_consistent(trial):
+        return _result("limits", False, "limits would overlap each other"), None
+    return _result("limits", True, "%s set to %s" % (param, value)), ("limits", param, value)
 
-    limits[param] = value            
-    return accept("limits", param + " set to " + str(value))
 
-
-
-def handle_ack(data):
+def _do_ack(data, bed_ids):
     bed = data.get("bed")
-
-    if bed not in (1, 2, 3):
-        return reject("ack", "bed must be 1, 2 or 3")
-
-    if data.get("mute", True):      
-        if bed not in muted_beds:
-            muted_beds.append(bed)
-        return accept("ack", "bed " + str(bed) + " muted")
-    else:                           
-        if bed in muted_beds:
-            muted_beds.remove(bed)
-        return accept("ack", "bed " + str(bed) + " unmuted")
+    if isinstance(bed, bool) or bed not in bed_ids:
+        return _result("ack", False, "bed must be one of %s" % (list(bed_ids),)), None
+    mute = data.get("mute", True)
+    if not isinstance(mute, bool):
+        return _result("ack", False, "mute must be true or false"), None
+    word = "muted" if mute else "unmuted"
+    return _result("ack", True, "bed %d buzzer %s" % (bed, word)), ("mute", bed, mute)
 
 
-def handle_command(command, payload_text):
-    if command not in ALLOWED_COMMANDS:
-        return reject(command, "command not allowed")
+def handle_command(name, payload_text, limits, token, bed_ids):
+    """Validate one browser command. See the header of this file."""
+    if name not in ALLOWED_COMMANDS:
+        return _result(name, False, "command not allowed"), None
 
     try:
         data = json.loads(payload_text)
     except Exception:
-        return reject(command, "invalid JSON")
-
+        return _result(name, False, "invalid JSON"), None
     if not isinstance(data, dict):
-        return reject(command, "payload must be a JSON object")
+        return _result(name, False, "payload must be a JSON object"), None
 
-    if data.get("token") != TOKEN:
-        return reject(command, "bad or missing token")
+    if data.get("token") != token:
+        return _result(name, False, "bad or missing token"), None
 
-    if command == "limits":
-        return handle_limits(data)
-    else:
-        return handle_ack(data)
-
-
-
-if __name__ == "__main__":
-    t = TOKEN
-    tests = [
-        ("valid limit HR_HIGH=110", "limits", '{"token":"' + t + '","param":"HR_HIGH","value":110}', "accepted"),
-        ("value out of range 5000", "limits", '{"token":"' + t + '","param":"HR_HIGH","value":5000}', "rejected"),
-        ("missing token", "limits", '{"param":"HR_HIGH","value":110}', "rejected"),
-        ("wrong token", "limits", '{"token":"abc","param":"HR_HIGH","value":110}', "rejected"),
-        ("command not allowed", "reboot", '{"token":"' + t + '"}', "rejected"),
-        ("valid ack bed 3", "ack", '{"token":"' + t + '","bed":3}', "accepted"),
-        ("invalid bed 9", "ack", '{"token":"' + t + '","bed":9}', "rejected"),
-        ("broken JSON", "limits", "hello", "rejected"),
-    ]
-
-    for name, command, payload, expected in tests:
-        result = handle_command(command, payload)
-        mark = "PASS" if result["result"] == expected else "FAIL"
-        print(mark, "|", name, "->", result["result"], "-", result["reason"])
-
-    print("limits now:", limits)
-    print("muted beds:", muted_beds)
+    if name == "limits":
+        return _do_limits(data, limits)
+    if name == "ack":
+        return _do_ack(data, bed_ids)
+    return _result("reset", True, "limits restored, buzzers unmuted"), ("reset",)
